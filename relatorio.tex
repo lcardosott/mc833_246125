@@ -1,0 +1,223 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue!50!black,linkcolor=black,
+  pdftitle={Projeto 1 - Servidor Web},pdfauthor={Lucas Cardoso}}
+\captionsetup{font=small,labelfont=bf,skip=8pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.15em,topsep=0.3em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\lstset{
+  basicstyle=\ttfamily\fontsize{8.5}{10.5}\selectfont,
+  keywordstyle=\color{blue!50!black},commentstyle=\color{black!60},
+  stringstyle=\color{green!30!black},
+  numbers=left,numberstyle=\tiny\color{black!50},numbersep=8pt,
+  xleftmargin=1.8em,frame=single,rulecolor=\color{black!20},
+  breaklines=true,breakatwhitespace=false,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,upquote=true,tabsize=4,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1
+    {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ô}{{\^o}}1
+    {õ}{{\~o}}1 {ú}{{\'u}}1 {ü}{{\"u}}1 {ç}{{\c c}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+}
+\begin{document}
+\begin{center}
+{\small Universidade Estadual de Campinas — Instituto de Computação\\
+MC833A — Programação em Redes de Computadores}\par
+\vspace{0.4em}
+{\LARGE\bfseries Projeto 1 — Servidor Web}\par
+\vspace{0.3em}
+Lucas Cardoso \enspace | \enspace RA: 246125\\
+8 de setembro de 2026
+\end{center}
+\vspace{0.3em}
+\hypertarget{introduuxe7uxe3o}{%
+\section{Introdução}\label{introduuxe7uxe3o}}
+
+O projeto consiste em um servidor Web simples, feito em Python com
+sockets TCP. O navegador envia um pedido HTTP GET, e o servidor busca a
+página HTML na pasta do projeto. Se encontrar o arquivo, responde com
+\texttt{200\ OK} e seu conteúdo. Caso contrário, responde com
+\texttt{404\ Not\ Found}.
+
+O atendimento usa threads para permitir que mais de um cliente faça
+pedidos ao mesmo tempo.
+
+\hypertarget{descriuxe7uxe3o-geral-e-casos-de-uso}{%
+\section{Descrição geral e casos de
+uso}\label{descriuxe7uxe3o-geral-e-casos-de-uso}}
+
+O servidor escuta na porta 8080. A thread principal aceita as conexões e
+cria uma thread para atender cada cliente. Depois disso, volta a esperar
+novas conexões.
+
+Os casos de uso são:
+
+\begin{itemize}
+\tightlist
+\item
+  Acessar \texttt{/index.html} para abrir a página inicial. O caminho
+  \texttt{/} abre a mesma página.
+\item
+  Acessar \texttt{/test1.html} para verificar a leitura de outro arquivo
+  da pasta.
+\item
+  Acessar \texttt{/nao-existe.html} para receber a página de erro
+  definida em \texttt{404.html}.
+\item
+  Fazer pedidos de computadores diferentes e de um smartphone.
+\item
+  Acessar o servidor com mais de um cliente ao mesmo tempo.
+\end{itemize}
+
+O programa atende GET e fecha a conexão depois de cada resposta.
+
+\hypertarget{estruturas-de-dados}{%
+\section{Estruturas de dados}\label{estruturas-de-dados}}
+
+A requisição chega pelo socket como uma sequência de bytes. Sua primeira
+linha é convertida em texto e separada com \texttt{split()}, formando
+uma lista com o método, o caminho solicitado e a versão do HTTP.
+
+O conteúdo das páginas e os cabeçalhos da resposta são strings. Antes do
+envio, são convertidos em bytes usando UTF-8. O endereço retornado por
+\texttt{accept()} é uma tupla com o IP e a porta do cliente. Cada
+conexão tem um socket e uma thread para seu atendimento.
+
+\clearpage
+\hypertarget{detalhes-de-implementauxe7uxe3o}{%
+\section{Detalhes de
+implementação}\label{detalhes-de-implementauxe7uxe3o}}
+
+O código usa apenas a biblioteca padrão do Python e está dividido em
+quatro funções:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{iniciarServidor()} cria o socket IPv4/TCP, associa a porta com
+  \texttt{bind()} e começa a escutar com \texttt{listen()}. Para cada
+  conexão aceita, inicia uma thread.
+\item
+  \texttt{atenderCliente()} recebe o pedido GET, identifica o arquivo e
+  escolhe a resposta.
+\item
+  \texttt{lerArquivo()} verifica o caminho e lê o HTML como texto em
+  UTF-8.
+\item
+  \texttt{enviarResposta()} monta o cabeçalho HTTP e envia a página com
+  \texttt{sendall()}.
+\end{itemize}
+
+Como o TCP pode entregar o pedido em partes, a leitura continua até
+encontrar uma linha vazia, representada por
+\texttt{\textbackslash{}r\textbackslash{}n\textbackslash{}r\textbackslash{}n}.
+No HTTP, cada \texttt{\textbackslash{}r\textbackslash{}n} encerra uma
+linha; duas dessas sequências seguidas indicam o fim do cabeçalho. O
+socket tem um tempo de espera de 10 segundos por operação para não ficar
+esperando indefinidamente.
+
+A barra inicial do caminho é retirada antes de buscar o arquivo. O
+caminho local é montado a partir da pasta de \texttt{servidor.py}. As
+funções \texttt{realpath()} e \texttt{commonpath()} verificam se o
+arquivo continua dentro dessa pasta, impedindo que caminhos com
+\texttt{..} acessem arquivos externos.
+
+Quando a leitura da página falha, o servidor carrega \texttt{404.html} e
+responde com o código 404. Por isso, esse arquivo deve ficar junto do
+código e das demais páginas. O cabeçalho informa que o conteúdo é HTML,
+seu tamanho em bytes e que a conexão será fechada. O bloco
+\texttt{finally} fecha o socket do cliente após o atendimento.
+
+O endereço \texttt{0.0.0.0} permite receber conexões de outros
+dispositivos. As threads usam \texttt{daemon=True} para que o programa
+possa encerrar com \texttt{Ctrl+C} mesmo que um cliente ainda esteja
+conectado.
+
+\hypertarget{testes-manuais}{%
+\section{Testes manuais}\label{testes-manuais}}
+
+As capturas mostram o acesso ao servidor pelo navegador de um computador
+e de um smartphone. O endereço utilizado foi \texttt{172.20.10.2}, na
+porta \texttt{8080}, pela rede local. A página inicial foi exibida nos
+dois dispositivos.
+
+O acesso a \texttt{/test1.html} também funcionou, mostrando que o
+servidor conseguia buscar outra página além de \texttt{index.html}. Ao
+solicitar \texttt{/naoexiste}, o navegador exibiu a página de erro. Os
+registros do servidor mostraram respostas \texttt{200\ OK} para as
+páginas existentes e \texttt{404\ Not\ Found} para o arquivo ausente.
+
+O terminal registrou pedidos dos endereços \texttt{172.20.10.1} e
+\texttt{172.20.10.2} durante a execução. O atendimento concorrente é
+realizado por uma thread para cada conexão, permitindo receber novos
+pedidos enquanto outros clientes são atendidos.
+
+\clearpage
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\linewidth]{imagens/index.png}
+\caption{Página inicial acessada pelo navegador do computador.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\linewidth]{imagens/test.png}
+\caption{Acesso ao arquivo test1.html.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.93\linewidth]{imagens/erro.png}
+\caption{Página de erro ao solicitar /naoexiste.}
+\end{figure}
+
+\clearpage
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.49\textheight]{imagens/mobile.jpg}
+\caption{Página inicial acessada pelo smartphone.}
+\end{figure}
+
+\hypertarget{conclusuxe3o}{%
+\section{Conclusão}\label{conclusuxe3o}}
+
+O servidor implementa o atendimento de pedidos GET, o envio de páginas
+HTML e as respostas 200 e 404. A criação de uma thread por conexão
+permite atender um cliente enquanto a thread principal continua
+aceitando novas conexões.
+
+O projeto ajuda a entender como o navegador se comunica com um servidor:
+o TCP transporta os dados, e o HTTP define o formato dos pedidos e das
+respostas.
+
+\hypertarget{reposituxf3rio}{%
+\section{Repositório}\label{reposituxf3rio}}
+
+O código, as páginas HTML e os arquivos do relatório estão disponíveis
+no repositório
+\href{https://github.com/lcardosott/mc833_246125}{lcardosott/mc833\_246125}.
+
+\clearpage
+\hypertarget{apuxeandice-a-cuxf3digo-python}{%
+\section*{Apêndice A --- Código
+Python}\label{apuxeandice-a-cuxf3digo-python}}
+
+Arquivo \texttt{servidor.py}, incluído integralmente no pacote de
+entrega.
+\lstinputlisting[language=Python]{servidor.py}
+
+\end{document}

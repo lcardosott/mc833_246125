@@ -1,0 +1,24 @@
+# Arquivos locais de instruções e ferramentas
+instructions.txt
+AGENTS.md
+**/AGENTS.md
+.agents/
+.codex/
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Arquivos auxiliares do LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Pacote de entrega gerado
+servidor_web.zip
